@@ -10,6 +10,15 @@ Dispatch already has a full CRUD API for agents, tools, skills, and workflows �
 
 **Prerequisites**: None — all backend APIs exist. This is pure frontend work (Phases 1-5) plus full-stack for MCP client support (Phase 6).
 
+### Design Files
+
+High-fidelity mockups matching dispatch's terminal-amber theme:
+
+- [management-ui.pen](designs/management-ui.pen) — Editable Pencil source (design system + all screens)
+- [Agent List View](designs/agent-list-view.png) — Admin shell with sidebar, filters, search, and agent rows
+- [Agent Edit Form](designs/agent-edit-form.png) — Collapsible sections for identity, prompt, model, limits, tools, skills
+- [Workflow Step Builder](designs/workflow-step-builder.png) — Numbered step cards with dependency chips and add-step buttons
+
 ---
 
 ## Phase 1: Management UI Foundation

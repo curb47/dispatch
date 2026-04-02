@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [README.md](README.md) — Project overview, setup, and commands
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Patterns, structure, and extension guides
 - [docs/BEST-PRACTICES.md](docs/BEST-PRACTICES.md) — Conventions extracted from the codebase
-- [specs/agent-platform.md](specs/agent-platform.md) — Enterprise agent platform spec (13-phase build plan)
+- [specs/implemented/agent-platform.md](specs/implemented/agent-platform.md) — Platform architecture and implementation spec
 
 ## Code Quality Standards
 
