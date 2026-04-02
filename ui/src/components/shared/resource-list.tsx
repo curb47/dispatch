@@ -30,24 +30,24 @@ export default function ResourceList<T extends { id: string }>({
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="font-pixel text-sm uppercase tracking-wider">{resourceLabel}</h2>
+      <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
+        <h2 className="font-pixel text-xs sm:text-sm uppercase tracking-wider">{resourceLabel}</h2>
         <button
           onClick={onNew}
-          className="px-4 py-2 text-sm bg-accent text-bg-primary font-semibold hover:brightness-110"
+          className="px-3 sm:px-4 py-2 text-xs sm:text-sm bg-accent text-bg-primary font-semibold hover:brightness-110 whitespace-nowrap"
         >
-          + New {resourceLabel.replace(/s$/i, '')}
+          + New
         </button>
       </div>
 
       {/* Filters */}
-      <div className="flex items-center justify-between mb-4 gap-4">
-        <div className="flex gap-1">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-4">
+        <div className="flex flex-wrap gap-1">
           {STATUSES.map((s) => (
             <button
               key={s}
               onClick={() => onStatusFilterChange(s)}
-              className={`px-3 py-1 font-pixel text-[8px] uppercase tracking-wider border ${
+              className={`px-2 sm:px-3 py-1 font-pixel text-[7px] sm:text-[8px] uppercase tracking-wider border ${
                 statusFilter === s
                   ? 'bg-accent/20 text-accent border-accent/50'
                   : 'text-text-muted border-border hover:text-text-secondary'
@@ -62,7 +62,7 @@ export default function ResourceList<T extends { id: string }>({
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search..."
-          className="bg-bg-input border border-border px-3 py-1.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent outline-none w-48"
+          className="bg-bg-input border border-border px-3 py-1.5 text-sm text-text-primary placeholder:text-text-muted focus:border-accent outline-none w-full sm:w-48"
         />
       </div>
 
@@ -73,19 +73,22 @@ export default function ResourceList<T extends { id: string }>({
         <div className="text-text-muted text-sm py-8 text-center">No {resourceLabel.toLowerCase()} found.</div>
       )}
       {!loading && !error && items.length > 0 && (
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-3 sm:gap-0">
           {items.map((item) => (
             <div
               key={item.id}
-              className="flex items-center justify-between py-3 px-4 border-b border-border-subtle hover:bg-bg-hover cursor-pointer"
+              className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-4 sm:py-3 px-4 sm:px-4 border border-border sm:border-b sm:border-x-0 sm:border-t-0 bg-bg-card sm:bg-transparent hover:bg-bg-hover cursor-pointer rounded-sm sm:rounded-none"
               onClick={() => onEdit(item.id)}
             >
-              <div className="flex items-center gap-6 flex-1 min-w-0">
-                {columns.map((col) => (
-                  <div key={col.key} className="shrink-0">{col.render(item)}</div>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:gap-6 flex-1 min-w-0 mb-3 sm:mb-0">
+                {columns.map((col, idx) => (
+                  <div key={col.key} className={`${idx > 0 ? 'hidden sm:block' : ''} shrink-0`}>
+                    {idx > 0 && <span className="text-[8px] text-text-muted uppercase tracking-wider">{col.label}</span>}
+                    {col.render(item)}
+                  </div>
                 ))}
               </div>
-              <span className="font-pixel text-[8px] text-text-muted uppercase tracking-wider hover:text-accent">
+              <span className="font-pixel text-[8px] text-text-muted uppercase tracking-wider hover:text-accent self-start sm:self-auto">
                 Edit
               </span>
             </div>

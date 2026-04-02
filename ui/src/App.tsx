@@ -74,7 +74,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigate('/')}
-              className={`px-3 py-1 font-pixel text-[9px] uppercase tracking-wider ${
+              className={`px-3 py-1 text-xs uppercase tracking-wider font-medium ${
                 !isAdmin ? 'bg-accent/20 text-accent border-r border-accent/50' : 'text-text-muted border-r border-border hover:text-text-secondary'
               }`}
             >
@@ -83,7 +83,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => navigate('/admin/agents')}
-              className={`px-3 py-1 font-pixel text-[9px] uppercase tracking-wider ${
+              className={`px-3 py-1 text-xs uppercase tracking-wider font-medium ${
                 isAdmin ? 'bg-accent/20 text-accent' : 'text-text-muted hover:text-text-secondary'
               }`}
             >

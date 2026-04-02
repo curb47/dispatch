@@ -54,7 +54,7 @@ export default function SettingsButton({
       className="flex items-center gap-2 text-text-muted hover:text-text-primary transition-colors"
       title="Open settings"
     >
-      <span className="font-pixel font-bold text-[9px] uppercase tracking-wider hidden sm:inline">
+      <span className="text-xs font-medium uppercase tracking-wide hidden sm:inline">
         {summary}
       </span>
       <svg

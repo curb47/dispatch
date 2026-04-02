@@ -37,7 +37,7 @@ export default function ChatMessage({ message, onApprove }: ChatMessageProps) {
 
       <div className="max-w-2xl mx-auto px-4 sm:px-8 py-2">
         <div className={isUser ? 'sm:pl-16' : 'sm:pr-16'}>
-          <div className={`px-5 py-4 ${isUser ? 'bg-bg-user' : 'bg-bg-card border border-border'}`}>
+          <div className={`px-5 py-4 border-l-4 ${isUser ? 'bg-bg-user border-accent' : 'bg-bg-card border border-border border-l-text-secondary'}`}>
             {/* Role label — pixel font */}
             <div className="font-pixel font-bold text-[8px] text-text-primary uppercase tracking-wider mb-2">
               {isUser ? 'You' : isWorkflow ? 'Workflow' : 'Assistant'}
