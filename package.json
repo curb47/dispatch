@@ -2,7 +2,7 @@
   "name": "dispatch",
   "version": "0.1.0",
   "description": "Multi-provider AI agent execution platform with semantic routing, tool integration, and workflow orchestration",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "module": "index.ts",
   "scripts": {
     "start:cli": "bun run src/index.ts",
