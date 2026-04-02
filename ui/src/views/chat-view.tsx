@@ -36,6 +36,13 @@ export default function ChatView({ themeId, modelOverride, onModelChange, agents
       const providerId = args.providerId as string;
       const model = args.model as string;
       if (providerId && model) onModelChange({ providerId, model });
+    } else if (name === 'set_agent') {
+      const agentId = args.agentId as string;
+      if (agentId === 'auto') {
+        setSelectedId(AUTO_ID);
+      } else if (agentId && agents.some((a) => a.id === agentId)) {
+        setSelectedId(agentId);
+      }
     }
   }
 

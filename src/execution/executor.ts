@@ -58,7 +58,10 @@ async function prepareExecution(
 		);
 	}
 
-	const registry = await loadToolsForAgent(agentId, overrides?.clientContext);
+	const clientContext = overrides?.clientContext
+		? { ...overrides.clientContext, tenantId }
+		: undefined;
+	const registry = await loadToolsForAgent(agentId, clientContext);
 	const effectiveProviderId = overrides?.providerId ?? agent.providerId;
 	const effectiveModel = overrides?.model ?? agent.model;
 	const provider = createProviderForAgent(effectiveProviderId, effectiveModel);

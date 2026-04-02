@@ -50,7 +50,7 @@ export class Router {
 						"",
 						"Select the best matching resource using one of the available tools.",
 						"Use the conversation context to understand follow-up messages — route them to the same domain as the prior exchange.",
-						"Match based on capabilities and description — a query about models, themes, settings, or configuration should go to a system/config agent, not a domain-specific one.",
+						"Match based on capabilities and description — a query about models, themes, settings, configuration, or switching/changing/selecting the active agent should go to a system/config agent, not a domain-specific one. IMPORTANT: if the user is asking to switch to or select a specific agent (e.g. 'switch to the joke agent', 'use the weather agent'), route to the system/config agent — not the agent being named.",
 						"Prefer a specific match over no_match. Only use no_match if truly nothing fits.",
 					].join("\n"),
 				},

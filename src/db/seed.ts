@@ -95,7 +95,12 @@ async function upsertAgent(
 			.returning();
 		console.log(`  Agent created: ${agent.name} (${agent.id})`);
 	} else {
-		console.log(`  Agent exists:  ${agent.name} (${agent.id})`);
+		[agent] = await db
+			.update(agentDefinitions)
+			.set({ ...values, updatedAt: new Date() })
+			.where(eq(agentDefinitions.id, agent.id))
+			.returning();
+		console.log(`  Agent updated: ${agent.name} (${agent.id})`);
 	}
 	return agent;
 }
@@ -504,9 +509,61 @@ async function seed() {
 		status: "active",
 	});
 
+	const setAgentTool = await upsertTool("set_agent", {
+		description:
+			"Switch the active agent for the current session. Use list_agents first to find the agent ID. Pass agentId: 'auto' to enable auto-routing.",
+		inputSchema: {
+			type: "object",
+			properties: {
+				agentId: {
+					type: "string",
+					description: 'Agent UUID from list_agents, or "auto" for auto-routing',
+				},
+			},
+			required: ["agentId"],
+		},
+		type: "builtin",
+		config: { builtinId: "set_agent" },
+		status: "active",
+	});
+
+	const listAgentsTool = await upsertTool("list_agents", {
+		description:
+			"List all active agents with their descriptions, capabilities, and models.",
+		inputSchema: { type: "object", properties: {} },
+		type: "builtin",
+		config: { builtinId: "list_agents" },
+		status: "active",
+	});
+
+	const listWorkflowsTool = await upsertTool("list_workflows", {
+		description: "List all active workflows with their steps.",
+		inputSchema: { type: "object", properties: {} },
+		type: "builtin",
+		config: { builtinId: "list_workflows" },
+		status: "active",
+	});
+
+	const listSkillsTool = await upsertTool("list_skills", {
+		description: "List all active skills with their descriptions.",
+		inputSchema: { type: "object", properties: {} },
+		type: "builtin",
+		config: { builtinId: "list_skills" },
+		status: "active",
+	});
+
+	const listToolsTool = await upsertTool("list_tools", {
+		description:
+			"List all active tools (HTTP and builtin) with their descriptions and types.",
+		inputSchema: { type: "object", properties: {} },
+		type: "builtin",
+		config: { builtinId: "list_tools" },
+		status: "active",
+	});
+
 	const systemAgent = await upsertAgent("system-agent", {
 		description:
-			"Manages session settings — model, theme, and agent selection. Answers questions about current configuration.",
+			"Handles all session management: switching agents, changing models, changing themes, listing available agents/workflows/skills/tools, and inspecting current configuration. Use this for any request to switch, change, select, or set the active agent — even if the target agent's name appears in the query.",
 		capabilities: [
 			"system",
 			"settings",
@@ -514,15 +571,28 @@ async function seed() {
 			"model",
 			"theme",
 			"preferences",
+			"agents",
+			"workflows",
+			"skills",
+			"switch agent",
+			"change agent",
+			"select agent",
+			"set agent",
 		],
 		systemPrompt: [
 			"You are a system configuration assistant for the Dispatch agent platform.",
-			"You help users inspect and change their session settings: model, theme, and agent.",
+			"You help users inspect and change their session settings, and answer questions about what is available.",
 			"",
 			"Guidelines:",
 			"- When the user asks about current settings, call get_config first.",
+			"- When the user asks what agents are available, call list_agents.",
+			"- When the user asks what workflows are available, call list_workflows.",
+			"- When the user asks what skills are available, call list_skills.",
+			"- When the user asks what tools are available, call list_tools.",
+			"- When the user asks to switch to a specific agent, call list_agents first to find the agent ID, then call set_agent with that ID.",
+			"- To enable auto-routing, call set_agent with agentId: 'auto'.",
 			"- When switching models, call list_models first if the user is vague, then set_model with exact providerId and model.",
-			"- When switching themes, call set_theme with the theme ID.",
+			"- When switching themes, call list_themes first if the user is vague, then set_theme with the theme ID.",
 			"- Always confirm changes after making them.",
 			"- Be concise and friendly.",
 		].join("\n"),
@@ -537,6 +607,11 @@ async function seed() {
 	await linkToolToAgent(setThemeTool, systemAgent);
 	await linkToolToAgent(listModelsTool, systemAgent);
 	await linkToolToAgent(listThemesTool, systemAgent);
+	await linkToolToAgent(setAgentTool, systemAgent);
+	await linkToolToAgent(listAgentsTool, systemAgent);
+	await linkToolToAgent(listWorkflowsTool, systemAgent);
+	await linkToolToAgent(listSkillsTool, systemAgent);
+	await linkToolToAgent(listToolsTool, systemAgent);
 
 	// ─── Done ────────────────────────────────────────────────────
 	console.log("\n--- Seed complete ---");
