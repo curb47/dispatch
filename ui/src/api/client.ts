@@ -1,14 +1,7 @@
 import type { ModelOverride } from '../model-catalog';
 import type { Agent, HistoryMessage, StreamEvent, Workflow } from '../types';
+import { authHeaders, STREAM_BASE } from './headers';
 import { parseSSEStream } from './sse-parser';
-
-// Dev-only: matches the tenant/user created by `bun run db:seed`
-const TENANT_ID = '00000000-0000-0000-0000-000000000001';
-const USER_ID = '00000000-0000-0000-0000-000000000002';
-
-// Stream requests bypass the Vite proxy to avoid SSE buffering issues.
-// CORS is enabled on the backend so direct requests work fine.
-const STREAM_BASE = 'http://localhost:3100';
 
 export type ClientContext = {
   modelOverride: { providerId: string; model: string } | null;
@@ -17,14 +10,6 @@ export type ClientContext = {
   selectedAgentName: string | null;
   lastRoutedAgent: string | null;
 };
-
-function authHeaders(): HeadersInit {
-  return {
-    'Content-Type': 'application/json',
-    'X-Tenant-ID': TENANT_ID,
-    'X-User-ID': USER_ID,
-  };
-}
 
 function overrideFields(modelOverride: ModelOverride, context?: ClientContext): Record<string, unknown> {
   const fields: Record<string, unknown> = {};
