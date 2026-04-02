@@ -1,0 +1,69 @@
+import { useRef, useState } from 'react';
+
+type ChatInputProps = {
+  onSend: (message: string) => void;
+  disabled: boolean;
+  userMessages: string[];
+};
+
+export default function ChatInput({ onSend, disabled, userMessages }: ChatInputProps) {
+  const [text, setText] = useState('');
+  const historyIndexRef = useRef(-1);
+  const draftRef = useRef('');
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = text.trim();
+    if (!trimmed || disabled) return;
+    onSend(trimmed);
+    setText('');
+    historyIndexRef.current = -1;
+    draftRef.current = '';
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    if (userMessages.length === 0) return;
+
+    e.preventDefault();
+
+    const current = historyIndexRef.current;
+
+    if (e.key === 'ArrowUp') {
+      if (current === -1) draftRef.current = text;
+      const next = Math.min(current + 1, userMessages.length - 1);
+      historyIndexRef.current = next;
+      setText(userMessages[userMessages.length - 1 - next]);
+    } else {
+      const next = current - 1;
+      historyIndexRef.current = next;
+      setText(next < 0 ? draftRef.current : userMessages[userMessages.length - 1 - next]);
+    }
+  }
+
+  return (
+    <div className="border-t border-border bg-bg-primary">
+      <form
+        onSubmit={handleSubmit}
+        className="max-w-2xl mx-auto flex items-center gap-3 px-4 sm:px-8 py-4 sm:py-5"
+      >
+        <input
+          type="text"
+          value={text}
+          onChange={(e) => { setText(e.target.value); historyIndexRef.current = -1; }}
+          onKeyDown={handleKeyDown}
+          placeholder="Ask anything..."
+          disabled={disabled}
+          className="flex-1 bg-bg-input border border-border rounded-none px-4 py-3 text-sm text-text-primary placeholder-text-muted focus:border-accent focus:outline-none disabled:opacity-40 transition-colors"
+        />
+        <button
+          type="submit"
+          disabled={disabled || !text.trim()}
+          className="font-pixel font-bold text-[11px] uppercase tracking-wider bg-accent text-white px-5 py-3 hover:bg-text-secondary active:scale-[0.97] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+        >
+          Send
+        </button>
+      </form>
+    </div>
+  );
+}

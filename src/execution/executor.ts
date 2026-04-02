@@ -1,0 +1,195 @@
+/**
+ * Agent executor — supports both synchronous (JSON) and streaming (SSE) execution.
+ *
+ * Loads agent definition + tools from DB, creates a provider,
+ * runs the agent loop, persists an execution record.
+ */
+
+import { and, eq } from "drizzle-orm";
+import { runAgent } from "../agent";
+import { db } from "../db/client";
+import { agentDefinitions, agentExecutions } from "../db/schema";
+import type { Message } from "../providers/types";
+import { ExecutionTimeoutError, NotFoundError } from "../shared/errors";
+import type { AgentEvent } from "./agent-events";
+import type { ClientContext } from "./builtin-tools";
+import { createProviderForAgent } from "./provider-factory";
+import { runAgentStream } from "./stream-agent";
+import { withTimeout } from "./timeout";
+import { loadToolsForAgent } from "./tool-loader";
+
+export interface ExecutionResult {
+	executionId: string;
+	status: "completed" | "failed";
+	output: string | null;
+	error: string | null;
+}
+
+export interface ExecutionOverrides {
+	providerId?: string;
+	model?: string;
+	clientContext?: ClientContext;
+}
+
+/**
+ * Load and validate agent, tools, and provider. Shared between sync and streaming execution.
+ */
+async function prepareExecution(
+	agentId: string,
+	input: string,
+	tenantId: string,
+	userId: string,
+	overrides?: ExecutionOverrides,
+) {
+	const [agent] = await db
+		.select()
+		.from(agentDefinitions)
+		.where(
+			and(
+				eq(agentDefinitions.id, agentId),
+				eq(agentDefinitions.tenantId, tenantId),
+			),
+		);
+
+	if (!agent) throw new NotFoundError("Agent", agentId);
+	if (agent.status !== "active") {
+		throw new Error(
+			`Agent "${agent.name}" is not active (status: ${agent.status})`,
+		);
+	}
+
+	const registry = await loadToolsForAgent(agentId, overrides?.clientContext);
+	const effectiveProviderId = overrides?.providerId ?? agent.providerId;
+	const effectiveModel = overrides?.model ?? agent.model;
+	const provider = createProviderForAgent(effectiveProviderId, effectiveModel);
+
+	const [execution] = await db
+		.insert(agentExecutions)
+		.values({
+			agentDefinitionId: agentId,
+			tenantId,
+			userId,
+			status: "running",
+			input: { query: input },
+			startedAt: new Date(),
+		})
+		.returning();
+
+	return { agent, registry, provider, execution };
+}
+
+/**
+ * Synchronous execution — returns complete result as JSON.
+ */
+export async function executeAgent(
+	agentId: string,
+	input: string,
+	tenantId: string,
+	userId: string,
+	history: Message[] = [],
+	overrides?: ExecutionOverrides,
+): Promise<ExecutionResult> {
+	const { agent, registry, provider, execution } = await prepareExecution(
+		agentId,
+		input,
+		tenantId,
+		userId,
+		overrides,
+	);
+
+	try {
+		const output = await runAgent(input, provider, registry, history, {
+			systemPrompt: agent.systemPrompt,
+			maxIterations: agent.maxIterations,
+		});
+
+		await db
+			.update(agentExecutions)
+			.set({
+				status: "completed",
+				output: { text: output },
+				completedAt: new Date(),
+			})
+			.where(eq(agentExecutions.id, execution.id));
+
+		return {
+			executionId: execution.id,
+			status: "completed",
+			output,
+			error: null,
+		};
+	} catch (err) {
+		const errorMessage = err instanceof Error ? err.message : String(err);
+
+		await db
+			.update(agentExecutions)
+			.set({ status: "failed", error: errorMessage, completedAt: new Date() })
+			.where(eq(agentExecutions.id, execution.id));
+
+		return {
+			executionId: execution.id,
+			status: "failed",
+			output: null,
+			error: errorMessage,
+		};
+	}
+}
+
+/**
+ * Streaming execution — yields AgentEvents in real-time via async generator.
+ */
+export async function* executeAgentStream(
+	agentId: string,
+	input: string,
+	tenantId: string,
+	userId: string,
+	history: Message[] = [],
+	overrides?: ExecutionOverrides,
+): AsyncGenerator<AgentEvent> {
+	const { agent, registry, provider, execution } = await prepareExecution(
+		agentId,
+		input,
+		tenantId,
+		userId,
+		overrides,
+	);
+
+	try {
+		let finalOutput = "";
+
+		const rawStream = runAgentStream(input, provider, registry, history, {
+			systemPrompt: agent.systemPrompt,
+			maxIterations: agent.maxIterations,
+		});
+		const stream = withTimeout(rawStream, agent.timeoutMs);
+
+		for await (const event of stream) {
+			yield event;
+
+			if (event.type === "text_delta") {
+				finalOutput += event.text;
+			}
+		}
+
+		await db
+			.update(agentExecutions)
+			.set({
+				status: "completed",
+				output: { text: finalOutput },
+				completedAt: new Date(),
+			})
+			.where(eq(agentExecutions.id, execution.id));
+
+		yield { type: "done", executionId: execution.id, output: finalOutput };
+	} catch (err) {
+		const status = err instanceof ExecutionTimeoutError ? "timed_out" : "failed";
+		const errorMessage = err instanceof Error ? err.message : String(err);
+
+		await db
+			.update(agentExecutions)
+			.set({ status, error: errorMessage, completedAt: new Date() })
+			.where(eq(agentExecutions.id, execution.id));
+
+		yield { type: "error", error: errorMessage };
+	}
+}
