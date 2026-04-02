@@ -13,10 +13,11 @@ type ChatViewProps = {
   onModelChange: (override: ModelOverride) => void;
   agents: Agent[];
   workflows: Workflow[];
+  selectedId: string;
+  onAgentChange: (id: string) => void;
 };
 
-export default function ChatView({ themeId, modelOverride, onModelChange, agents, workflows }: ChatViewProps) {
-  const [selectedId, setSelectedId] = useState(AUTO_ID);
+export default function ChatView({ themeId, modelOverride, onModelChange, agents, workflows, selectedId, onAgentChange }: ChatViewProps) {
   const [messages, dispatch] = useReducer(chatReducer, []);
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +26,7 @@ export default function ChatView({ themeId, modelOverride, onModelChange, agents
 
   function handleSelectionChange(id: string) {
     if (isStreaming) abortControllerRef.current?.abort();
-    setSelectedId(id);
+    onAgentChange(id);
     setLastRoutedAgent(null);
     dispatch({ type: 'clear_messages' });
     setError(null);
@@ -39,9 +40,9 @@ export default function ChatView({ themeId, modelOverride, onModelChange, agents
     } else if (name === 'set_agent') {
       const agentId = args.agentId as string;
       if (agentId === 'auto') {
-        setSelectedId(AUTO_ID);
+        onAgentChange(AUTO_ID);
       } else if (agentId && agents.some((a) => a.id === agentId)) {
-        setSelectedId(agentId);
+        onAgentChange(agentId);
       }
     }
   }

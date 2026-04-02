@@ -563,7 +563,7 @@ async function seed() {
 
 	const systemAgent = await upsertAgent("system-agent", {
 		description:
-			"Handles all session management: switching agents, changing models, changing themes, listing available agents/workflows/skills/tools, and inspecting current configuration. Use this for any request to switch, change, select, or set the active agent — even if the target agent's name appears in the query.",
+			"Handles all session management: asking which agent, model, or theme is currently active; switching agents; changing models or themes; and listing available agents, workflows, skills, or tools. Route here for any platform-level question or action — even if another agent's name appears in the query.",
 		capabilities: [
 			"system",
 			"settings",

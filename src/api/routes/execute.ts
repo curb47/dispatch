@@ -4,6 +4,7 @@ import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { executeAgent, executeAgentStream } from "../../execution/executor";
 import { executeRoutedStream } from "../../execution/routed-executor";
+import { resolveSystemIntercept } from "../../execution/system-intercept";
 import type { AppEnv } from "../types";
 
 const historyMessageSchema = z.object({
@@ -38,7 +39,7 @@ execute.post(
 	"/agents/:id/execute",
 	zValidator("json", executeRequestSchema),
 	async (c) => {
-		const agentId = c.req.param("id");
+		const requestedAgentId = c.req.param("id");
 		const { input, history, providerId, model, context } = c.req.valid("json");
 		const tenantId = c.get("tenantId");
 		const userId = c.get("userId");
@@ -46,6 +47,10 @@ execute.post(
 			(providerId ?? model ?? context)
 				? { providerId, model, clientContext: context }
 				: undefined;
+
+		const agentId =
+			(await resolveSystemIntercept(requestedAgentId, input, tenantId)) ??
+			requestedAgentId;
 
 		const result = await executeAgent(
 			agentId,
@@ -66,7 +71,7 @@ execute.post(
 	"/agents/:id/stream",
 	zValidator("json", executeRequestSchema),
 	async (c) => {
-		const agentId = c.req.param("id");
+		const requestedAgentId = c.req.param("id");
 		const { input, history, providerId, model, context } = c.req.valid("json");
 		const tenantId = c.get("tenantId");
 		const userId = c.get("userId");
@@ -74,6 +79,10 @@ execute.post(
 			(providerId ?? model ?? context)
 				? { providerId, model, clientContext: context }
 				: undefined;
+
+		const agentId =
+			(await resolveSystemIntercept(requestedAgentId, input, tenantId)) ??
+			requestedAgentId;
 
 		return streamSSE(c, async (stream) => {
 			try {

@@ -4,6 +4,7 @@ import { fetchAgents, fetchWorkflows } from './api/client';
 import type { Agent, Workflow } from './types';
 import { THEMES, loadThemeId, saveThemeId, applyTheme } from './themes';
 import { loadModelOverride, saveModelOverride, type ModelOverride } from './model-catalog';
+import { AUTO_ID } from './components/agent-picker';
 import SettingsButton from './components/settings-button';
 import SettingsModal from './components/settings-modal';
 import ChatView from './views/chat-view';
@@ -22,6 +23,7 @@ export default function App() {
   const [themeId, setThemeId] = useState(loadThemeId);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [modelOverride, setModelOverride] = useState<ModelOverride>(loadModelOverride);
+  const [selectedAgentId, setSelectedAgentId] = useState(AUTO_ID);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
 
@@ -90,7 +92,7 @@ export default function App() {
           </div>
           <SettingsButton
             onOpen={() => setSettingsOpen(true)}
-            selectedId="auto"
+            selectedId={selectedAgentId}
             agents={agents}
             workflows={workflows}
             themeId={themeId}
@@ -110,6 +112,8 @@ export default function App() {
           onModelChange={handleModelChange}
           agents={agents}
           workflows={workflows}
+          selectedId={selectedAgentId}
+          onAgentChange={setSelectedAgentId}
         />
       )}
 
@@ -120,8 +124,8 @@ export default function App() {
         onThemeChange={handleThemeChange}
         agents={agents}
         workflows={workflows}
-        selectedId="auto"
-        onAgentChange={() => {}}
+        selectedId={selectedAgentId}
+        onAgentChange={setSelectedAgentId}
         agentsLoading={false}
         modelOverride={modelOverride}
         onModelChange={handleModelChange}
