@@ -179,6 +179,7 @@ export async function* executeAgentStream(
 		let finalOutput = "";
 		let lastInputTokens = 0;
 		let lastOutputTokens = 0;
+		let currentIteration = 0;
 
 		const rawStream = runAgentStream(input, provider, registry, history, {
 			systemPrompt: agent.systemPrompt,
@@ -194,9 +195,20 @@ export async function* executeAgentStream(
 				finalOutput += event.text;
 			}
 
+			// Checkpoint on each budget_update (fires once per LLM turn)
 			if (event.type === "budget_update") {
 				lastInputTokens = event.inputTokens;
 				lastOutputTokens = event.outputTokens;
+				currentIteration++;
+
+				db.update(agentExecutions)
+					.set({
+						currentIteration,
+						totalInputTokens: lastInputTokens,
+						totalOutputTokens: lastOutputTokens,
+					})
+					.where(eq(agentExecutions.id, execution.id))
+					.catch(() => {}); // checkpoint is best-effort
 			}
 		}
 
@@ -205,6 +217,7 @@ export async function* executeAgentStream(
 			.set({
 				status: "completed",
 				output: { text: finalOutput },
+				currentIteration,
 				totalInputTokens: lastInputTokens,
 				totalOutputTokens: lastOutputTokens,
 				completedAt: new Date(),

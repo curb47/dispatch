@@ -11,6 +11,7 @@ import route from './routes/route';
 import mock from './routes/mock';
 import { tenantMiddleware } from './middleware/tenant';
 import { errorHandler } from './middleware/error-handler';
+import { reapStaleExecutions } from '../execution/reaper';
 
 export const log = pino({ level: process.env.LOG_LEVEL ?? 'info' });
 
@@ -38,6 +39,15 @@ app.route('/api/v1', route);
 
 const port = parseInt(process.env.PORT ?? '3000', 10);
 log.info(`Starting server on port ${port}`);
+
+// Reap stale executions from previous crashes on startup
+reapStaleExecutions()
+  .then((result) => {
+    if (result.agentExecutionsCleaned > 0 || result.workflowExecutionsCleaned > 0) {
+      log.info(result, 'Reaped stale executions on startup');
+    }
+  })
+  .catch((err) => log.error(err, 'Failed to reap stale executions'));
 
 export default { port, fetch: app.fetch, idleTimeout: 120 };
 export { app };
