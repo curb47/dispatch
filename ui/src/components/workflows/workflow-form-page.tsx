@@ -18,11 +18,60 @@ const DEFAULTS: Partial<AdminWorkflow> = {
   trigger: { type: 'manual' },
 };
 
+type ServerStep = {
+  id: string;
+  name: string;
+  type: 'agent' | 'approval';
+  dependsOn: string[];
+  config?: { agentDefinitionId?: string; taskDescription?: string; prompt?: string };
+  agentId?: string;
+  task?: string;
+  prompt?: string;
+};
+
+function serverStepToUI(step: ServerStep): WorkflowStep {
+  if (step.config) {
+    return {
+      id: step.id,
+      name: step.name,
+      type: step.type,
+      agentId: step.config.agentDefinitionId,
+      task: step.config.taskDescription,
+      prompt: step.config.prompt,
+      dependsOn: step.dependsOn,
+    };
+  }
+  return step as WorkflowStep;
+}
+
+function uiStepToServer(step: WorkflowStep): ServerStep {
+  const base = { id: step.id, name: step.name, type: step.type, dependsOn: step.dependsOn };
+  if (step.type === 'agent') {
+    return { ...base, config: { agentDefinitionId: step.agentId ?? '', taskDescription: step.task ?? '' } };
+  }
+  return { ...base, config: { prompt: step.prompt ?? '' } };
+}
+
+async function getWorkflow(wfId: string): Promise<AdminWorkflow> {
+  const wf = await workflowClient.get(wfId);
+  return { ...wf, steps: ((wf.steps ?? []) as unknown as ServerStep[]).map(serverStepToUI) } as AdminWorkflow;
+}
+
+function createWorkflow(data: Partial<AdminWorkflow>): Promise<AdminWorkflow> {
+  const payload = { ...data, steps: ((data.steps ?? []) as WorkflowStep[]).map(uiStepToServer) };
+  return workflowClient.create(payload as Partial<AdminWorkflow>);
+}
+
+function updateWorkflow(wfId: string, data: Partial<AdminWorkflow>): Promise<AdminWorkflow> {
+  const payload = { ...data, steps: ((data.steps ?? []) as WorkflowStep[]).map(uiStepToServer) };
+  return workflowClient.update(wfId, payload as Partial<AdminWorkflow>);
+}
+
 export default function WorkflowFormPage({ id, navigate }: WorkflowFormPageProps) {
   const form = useResourceForm<AdminWorkflow>({
-    getFn: workflowClient.get,
-    createFn: workflowClient.create,
-    updateFn: workflowClient.update,
+    getFn: getWorkflow,
+    createFn: createWorkflow,
+    updateFn: updateWorkflow,
     id,
     defaults: DEFAULTS,
   });
