@@ -90,7 +90,7 @@ dispatch/
 │   ├── api/
 │   │   ├── server.ts           # Hono app setup, routes, middleware
 │   │   ├── middleware/         # Tenant extraction, error handling
-│   │   └── routes/             # agents, skills, tools, workflows, execute
+│   │   └── routes/             # agents, skills, tools, workflows, execute, metrics
 │   ├── db/
 │   │   ├── schema.ts           # Drizzle schema (all tables)
 │   │   ├── seed.ts             # Demo data (agents, tools, workflow)
@@ -100,6 +100,11 @@ dispatch/
 │   │   ├── stream-agent.ts     # Core streaming loop
 │   │   ├── workflow-runner.ts  # Multi-step workflow execution
 │   │   ├── tool-loader.ts      # DB → ToolRegistry loader
+│   │   ├── tool-sandbox.ts     # Input validation, permission enforcement, audit
+│   │   ├── token-budget.ts     # Token usage tracking with graceful wrap-up
+│   │   ├── stop-reasons.ts     # Structured stop reason taxonomy
+│   │   ├── metrics-collector.ts # Pre-aggregated execution metrics
+│   │   ├── reaper.ts           # Crash recovery for stale executions
 │   │   └── provider-factory.ts # Instantiate providers from agent config
 │   ├── providers/
 │   │   ├── types.ts            # Provider, Message, StreamEvent interfaces
@@ -111,18 +116,25 @@ dispatch/
 │   │   ├── routing-pipeline.ts # Semantic pipeline (query expand → vector search → rerank)
 │   │   ├── descriptor-generator.ts  # Generates + stores pgvector embeddings
 │   │   └── descriptor-service.ts    # Factory for DescriptorGenerator
+│   ├── skills/
+│   │   ├── skill-loader.ts     # Filesystem skill discovery and loading
+│   │   └── types.ts            # FilesystemSkill, SkillFrontmatter
 │   └── tools/
 │       ├── types.ts            # Tool interface
 │       ├── registry.ts         # In-memory tool registry
 │       └── calculator.ts       # Math expression tool (CLI mode)
 ├── ui/                         # React 19 + Vite + Tailwind CSS v4
 │   └── src/
-│       ├── App.tsx             # Root component, streaming orchestration
+│       ├── App.tsx             # Root component, routing, theme management
 │       ├── chat-reducer.ts     # useReducer state for chat + workflows
-│       ├── api/client.ts       # SSE fetch wrappers
-│       └── components/         # ChatHistory, ToolCallCard, WorkflowProgress, ...
+│       ├── api/                # SSE fetch wrappers, admin CRUD client
+│       └── components/         # Chat, admin panel (agents, tools, skills, workflows, metrics)
+├── docs/
+│   ├── ARCHITECTURE.md         # System architecture and extension guides
+│   └── BEST-PRACTICES.md      # Conventions extracted from the codebase
 └── specs/
-    └── agent-platform.md       # 13-phase build roadmap
+    ├── implemented/            # Completed feature specs
+    └── future/                 # Planned feature specs
 ```
 
 ## Commands

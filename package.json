@@ -3,6 +3,24 @@
   "version": "0.1.0",
   "description": "Multi-provider AI agent execution platform with semantic routing, tool integration, and workflow orchestration",
   "license": "UNLICENSED",
+  "author": "Collin Brown",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/curb47/dispatch.git"
+  },
+  "homepage": "https://github.com/curb47/dispatch",
+  "keywords": [
+    "ai-agents",
+    "llm",
+    "anthropic",
+    "openai",
+    "gemini",
+    "typescript",
+    "bun",
+    "hono",
+    "streaming",
+    "workflow-engine"
+  ],
   "module": "index.ts",
   "scripts": {
     "start:cli": "bun run src/index.ts",

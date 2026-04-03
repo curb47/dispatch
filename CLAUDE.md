@@ -7,6 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - [README.md](README.md) — Project overview, setup, and commands
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Patterns, structure, and extension guides
 - [docs/BEST-PRACTICES.md](docs/BEST-PRACTICES.md) — Conventions extracted from the codebase
+- [CODING-AGENT.md](CODING-AGENT.md) — Guide for AI coding agents working in this codebase
 - [specs/implemented/agent-platform.md](specs/implemented/agent-platform.md) — Platform architecture and implementation spec
 
 ## Code Quality Standards
@@ -74,6 +75,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Runtime**: Bun (executes `.ts` directly, no build step)
 - **Package manager**: Bun (`bun install`, `bun run`)
 - Secrets live in `.env` (gitignored) — see `.env.example` for required variables
+
+## Commands
+
+```bash
+bun run dev               # API server with hot reload (port 3100)
+bun run start:cli         # Standalone CLI agent
+bun test                  # Run all tests
+bun tsc --noEmit          # Type check
+bun run db:up             # Start PostgreSQL
+bun run db:migrate        # Apply schema
+bun run db:seed           # Seed demo data
+bun run db:seed-descriptors  # Generate semantic routing embeddings
+```
 
 ## Git Practices
 

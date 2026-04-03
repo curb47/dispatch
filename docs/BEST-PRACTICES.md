@@ -17,6 +17,7 @@
 - Tools are loaded dynamically per agent via `loadToolsForAgent()`
 - Tool input schemas use JSON Schema format for LLM compatibility
 - HTTP tools use `{{argName}}` template syntax for URL/body substitution
+- All tool execution is sandboxed: input validation, permission checks, audit logging
 
 ## Database Conventions
 
@@ -38,17 +39,19 @@
 ## Streaming Architecture
 
 - Streaming uses Server-Sent Events (SSE) over POST requests
-- Agent execution emits `AgentEvent` types: `text_delta`, `tool_call`, `tool_result`, `done`, `error`
+- Agent execution emits `AgentEvent` types: `text_delta`, `tool_call`, `tool_result`, `budget_update`, `loop_complete`, `done`, `error`
+- All terminal events (`done`, `error`, `loop_complete`) include a `stopReason` field
 - Workflow execution emits `WorkflowEvent` types: `workflow_started`, `step_*`, `workflow_completed`
 - Async generators (`AsyncGenerator<Event>`) are the internal streaming primitive
 - The UI parses SSE manually (not EventSource API) to support POST with request bodies
 
 ## Error Handling
 
-- Custom error classes for expected failures: `NotFoundError`, `ValidationError`, `PermissionDeniedError`
+- Custom error classes for expected failures: `NotFoundError`, `ValidationError`, `PermissionDeniedError`, `ExecutionTimeoutError`, `TokenBudgetExhaustedError`, `ToolValidationError`, `ToolPermissionDeniedError`
 - Global error handler middleware maps error types to HTTP status codes
 - Throw exceptions only for truly unexpected errors
 - Validate at system boundaries (API input); trust internal code
+- Every execution ends with a structured `StopReason` for observability
 
 ## Testing
 
@@ -76,7 +79,15 @@
 - Components under 100 lines; extract sub-components when growing
 - API client isolated in `ui/src/api/client.ts`
 
+## Execution Safeguards
+
+- Token budget with graceful wrap-up at 80%, hard limit at 100% (`src/execution/token-budget.ts`)
+- Tool sandbox validates inputs, enforces permissions, logs audit trail (`src/execution/tool-sandbox.ts`)
+- Crash recovery reaper runs at startup to clean up stale executions (`src/execution/reaper.ts`)
+- Execution metrics collected automatically on completion (`src/execution/metrics-collector.ts`)
+
 ## Known Issues / Tech Debt
 
 1. **No integration tests** — database layer has no test coverage
 2. **Silent descriptor generation failures** — descriptor generation on resource CRUD runs in the background with `.catch()` logging; failures don't surface to the API caller
+3. **No conversation history query API** — agent executions store messages as JSONB but there's no endpoint to fetch conversation by executionId

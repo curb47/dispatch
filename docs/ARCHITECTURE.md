@@ -104,8 +104,10 @@ type AgentEvent =
   | { type: 'text_delta'; text: string }
   | { type: 'tool_call'; id: string; name: string; arguments: Record<string, unknown> }
   | { type: 'tool_result'; id: string; content: string }
-  | { type: 'done'; executionId: string; output: string }
-  | { type: 'error'; error: string }
+  | { type: 'budget_update'; inputTokens: number; outputTokens: number }
+  | { type: 'loop_complete'; output: string; stopReason: StopReason }
+  | { type: 'done'; executionId: string; output: string; stopReason: StopReason }
+  | { type: 'error'; error: string; stopReason: StopReason }
   | { type: 'routing_decision'; agentId?: string; agentName?: string; workflowId?: string; workflowName?: string; reasoning: string }
 ```
 
@@ -234,7 +236,33 @@ All tables are:
 | `agent_skill_refs` | M:N join — agents ↔ skills |
 | `agent_executions` | Execution records: status, input, output, token counts |
 | `workflow_executions` | Workflow execution state: step outputs, approval responses |
+| `tool_execution_logs` | Audit trail for sandboxed tool executions |
+| `execution_metrics` | Pre-aggregated metrics (tokens, duration, stop reason, error category) |
 | `resource_descriptors` | pgvector embeddings for semantic routing |
+
+---
+
+## Execution Safeguards
+
+### Token Budget (`src/execution/token-budget.ts`)
+
+Controls cost by tracking token usage per execution. At 80% of `maxTokenBudget`, enters "wrap-up" mode — the agent gets one final turn with an instruction to conclude. At 100%, execution stops with `budget_exhausted` stop reason.
+
+### Tool Sandbox (`src/execution/tool-sandbox.ts`)
+
+Wraps every tool execution with input validation (JSON Schema), permission tier enforcement (`read`, `write`, `execute`), and structured audit logging to `tool_execution_logs`.
+
+### Stop Reasons (`src/execution/stop-reasons.ts`)
+
+Every execution ends with a classified reason: `end_turn`, `max_iterations`, `budget_wrap_up`, `budget_exhausted`, `timeout`, `provider_error`, `tool_error`, or `cancelled`. Used for metrics and error categorization.
+
+### Crash Recovery (`src/execution/reaper.ts`)
+
+Runs at server startup. Marks executions stuck in "running" status (past `timeoutMs` + grace period) as "crashed" so they don't accumulate as zombies.
+
+### Execution Metrics (`src/execution/metrics-collector.ts`)
+
+Writes pre-aggregated metrics on execution completion — token counts, duration, provider, model, stop reason, error category. Queryable via `GET /api/v1/metrics`.
 
 ---
 
