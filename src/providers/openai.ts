@@ -56,6 +56,7 @@ export class OpenAIProvider implements Provider {
       model: params.model ?? this.model,
       messages: openaiMessages,
       stream: true,
+      stream_options: { include_usage: true },
     };
 
     if (params.tools && params.tools.length > 0) {
@@ -71,11 +72,21 @@ export class OpenAIProvider implements Provider {
 
     // Accumulate tool call deltas (OpenAI sends them incrementally)
     const toolCallAccumulators = new Map<number, { id: string; name: string; arguments: string }>();
+    let usageData: { inputTokens: number; outputTokens: number } | undefined;
 
     const stream = await this.client.chat.completions.create(streamParams);
 
     for await (const chunk of stream) {
       const delta = chunk.choices[0]?.delta;
+
+      // Usage arrives in the final chunk (no choices/delta)
+      if (chunk.usage) {
+        usageData = {
+          inputTokens: chunk.usage.prompt_tokens,
+          outputTokens: chunk.usage.completion_tokens,
+        };
+      }
+
       if (!delta) continue;
 
       if (delta.content) {
@@ -114,7 +125,7 @@ export class OpenAIProvider implements Provider {
       };
     }
 
-    yield { type: 'done' };
+    yield { type: 'done', usage: usageData };
   }
 }
 

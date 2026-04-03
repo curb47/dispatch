@@ -118,7 +118,15 @@ export class AnthropicProvider implements Provider {
       };
     }
 
-    yield { type: 'done' };
+    // Extract usage from the final message
+    const finalMessage = await stream.finalMessage();
+    yield {
+      type: 'done',
+      usage: {
+        inputTokens: finalMessage.usage.input_tokens,
+        outputTokens: finalMessage.usage.output_tokens,
+      },
+    };
   }
 }
 

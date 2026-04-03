@@ -3,14 +3,22 @@
  *
  * Async generator that uses provider.stream() for real-time text streaming,
  * executes tools between iterations, and yields AgentEvents throughout.
+ *
+ * Integrates token budget tracking with graceful "wrap up" degradation:
+ * when the budget threshold is reached, the model gets one final turn
+ * with instructions to conclude without tool calls.
  */
 
 import type { Provider, Message, ToolResult, ToolCall, CompletionParams } from '../providers/types';
 import type { ToolRegistry } from '../tools/registry';
 import type { AgentOptions } from '../agent';
 import type { AgentEvent } from './agent-events';
+import { TokenBudget } from './token-budget';
 
 const DEFAULT_MAX_ITERATIONS = 10;
+
+const WRAP_UP_INSTRUCTION =
+  'You are approaching your token budget limit. Please provide a final, concise response summarizing your findings so far. Do not make any more tool calls.';
 
 export async function* runAgentStream(
   input: string,
@@ -20,6 +28,7 @@ export async function* runAgentStream(
   options: AgentOptions = {},
 ): AsyncGenerator<AgentEvent> {
   const maxIter = options.maxIterations ?? DEFAULT_MAX_ITERATIONS;
+  const budget = new TokenBudget(options.maxTokenBudget ?? 0);
   const messages: Message[] = [];
 
   // Prepend system prompt if this is the first turn (no history yet)
@@ -34,10 +43,17 @@ export async function* runAgentStream(
   const toolDefs = registry.getDefinitions();
 
   for (let i = 0; i < maxIter; i++) {
-    // Build streaming params
+    // Pre-turn budget check
+    budget.checkBudget();
+
+    const isWrappingUp = budget.shouldWrapUp();
+
+    // Build streaming params — omit tools in wrap-up mode
     const params: CompletionParams = {
-      messages,
-      tools: toolDefs.length > 0 ? toolDefs : undefined,
+      messages: isWrappingUp
+        ? [...messages, { role: 'user', content: WRAP_UP_INSTRUCTION }]
+        : messages,
+      tools: isWrappingUp ? undefined : (toolDefs.length > 0 ? toolDefs : undefined),
     };
 
     // Stream one LLM completion
@@ -52,6 +68,16 @@ export async function* runAgentStream(
 
       if (event.type === 'tool_call' && event.toolCall) {
         toolCalls.push(event.toolCall);
+      }
+
+      // Record usage from the provider's done event
+      if (event.type === 'done' && event.usage) {
+        budget.record(event.usage);
+        yield {
+          type: 'budget_update',
+          inputTokens: budget.usage.inputTokens,
+          outputTokens: budget.usage.outputTokens,
+        };
       }
     }
 

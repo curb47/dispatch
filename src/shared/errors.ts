@@ -49,3 +49,13 @@ export class ToolPermissionDeniedError extends Error {
     this.name = 'ToolPermissionDeniedError';
   }
 }
+
+export class TokenBudgetExhaustedError extends Error {
+  constructor(
+    public budgetTokens: number,
+    public usedTokens: number,
+  ) {
+    super(`Token budget exhausted: used ${usedTokens} of ${budgetTokens} allowed tokens`);
+    this.name = 'TokenBudgetExhaustedError';
+  }
+}
