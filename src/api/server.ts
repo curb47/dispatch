@@ -8,6 +8,7 @@ import tools from './routes/tools';
 import workflows from './routes/workflows';
 import execute from './routes/execute';
 import route from './routes/route';
+import metrics from './routes/metrics';
 import mock from './routes/mock';
 import { tenantMiddleware } from './middleware/tenant';
 import { errorHandler } from './middleware/error-handler';
@@ -36,6 +37,7 @@ app.route('/api/v1/tools', tools);
 app.route('/api/v1/workflows', workflows);
 app.route('/api/v1', execute);
 app.route('/api/v1', route);
+app.route('/api/v1', metrics);
 
 const port = parseInt(process.env.PORT ?? '3000', 10);
 log.info(`Starting server on port ${port}`);

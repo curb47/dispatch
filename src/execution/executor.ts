@@ -13,6 +13,7 @@ import type { Message } from "../providers/types";
 import { NotFoundError } from "../shared/errors";
 import type { AgentEvent } from "./agent-events";
 import type { ClientContext } from "./builtin-tools";
+import { recordExecutionMetrics, type MetricsContext } from "./metrics-collector";
 import { createProviderForAgent } from "./provider-factory";
 import { classifyError, stopReasonToStatus, type StopReason } from "./stop-reasons";
 import { runAgentStream } from "./stream-agent";
@@ -172,11 +173,22 @@ export async function* executeAgentStream(
 		overrides,
 	);
 
+	const metricsCtx: MetricsContext = {
+		tenantId,
+		executionId: execution.id,
+		definitionId: agentId,
+		definitionName: agent.name,
+		providerId: overrides?.providerId ?? agent.providerId,
+		model: overrides?.model ?? agent.model,
+		startedAt: execution.startedAt ?? new Date(),
+	};
+
 	try {
 		let finalOutput = "";
 		let lastInputTokens = 0;
 		let lastOutputTokens = 0;
 		let currentIteration = 0;
+		let toolCallCount = 0;
 		let stopReason: StopReason = "end_turn";
 
 		const rawStream = runAgentStream(input, provider, registry, history, {
@@ -198,6 +210,10 @@ export async function* executeAgentStream(
 
 			if (event.type === "text_delta") {
 				finalOutput += event.text;
+			}
+
+			if (event.type === "tool_call") {
+				toolCallCount++;
 			}
 
 			// Checkpoint on each budget_update (fires once per LLM turn)
@@ -232,6 +248,15 @@ export async function* executeAgentStream(
 			})
 			.where(eq(agentExecutions.id, execution.id));
 
+		await recordExecutionMetrics(metricsCtx, {
+			status,
+			stopReason,
+			inputTokens: lastInputTokens,
+			outputTokens: lastOutputTokens,
+			iterationCount: currentIteration,
+			toolCallCount,
+		});
+
 		yield { type: "done", executionId: execution.id, output: finalOutput, stopReason };
 	} catch (err) {
 		const stopReason = classifyError(err);
@@ -247,6 +272,16 @@ export async function* executeAgentStream(
 				completedAt: new Date(),
 			})
 			.where(eq(agentExecutions.id, execution.id));
+
+		await recordExecutionMetrics(metricsCtx, {
+			status,
+			stopReason,
+			inputTokens: 0,
+			outputTokens: 0,
+			iterationCount: 0,
+			toolCallCount: 0,
+			errorMessage,
+		});
 
 		yield { type: "error", error: errorMessage, stopReason };
 	}
