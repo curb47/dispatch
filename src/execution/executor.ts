@@ -17,6 +17,7 @@ import { createProviderForAgent } from "./provider-factory";
 import { runAgentStream } from "./stream-agent";
 import { withTimeout } from "./timeout";
 import { loadToolsForAgent } from "./tool-loader";
+import type { SandboxContext } from "./tool-sandbox";
 
 export interface ExecutionResult {
 	executionId: string;
@@ -61,7 +62,7 @@ async function prepareExecution(
 	const clientContext = overrides?.clientContext
 		? { ...overrides.clientContext, tenantId }
 		: undefined;
-	const registry = await loadToolsForAgent(agentId, clientContext);
+
 	const effectiveProviderId = overrides?.providerId ?? agent.providerId;
 	const effectiveModel = overrides?.model ?? agent.model;
 	const provider = createProviderForAgent(effectiveProviderId, effectiveModel);
@@ -77,6 +78,19 @@ async function prepareExecution(
 			startedAt: new Date(),
 		})
 		.returning();
+
+	const sandboxContext: SandboxContext = {
+		executionId: execution.id,
+		tenantId,
+		agentPermissions: agent.requiredPermissions,
+		iteration: 0,
+	};
+
+	const registry = await loadToolsForAgent(
+		agentId,
+		clientContext,
+		sandboxContext,
+	);
 
 	return { agent, registry, provider, execution };
 }

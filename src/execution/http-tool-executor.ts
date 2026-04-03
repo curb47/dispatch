@@ -41,12 +41,35 @@ function substituteRecord(
 const MAX_RESPONSE_LENGTH = 4000;
 const MAX_ERROR_LENGTH = 500;
 
+const PRIVATE_HOSTNAME_PATTERNS = [
+  /^127\./,
+  /^10\./,
+  /^172\.(1[6-9]|2\d|3[01])\./,
+  /^192\.168\./,
+  /^0\./,
+  /^169\.254\./,
+  /^::1$/,
+  /^fc00:/i,
+  /^fe80:/i,
+  /^localhost$/i,
+];
+
+export function isPrivateHostname(hostname: string): boolean {
+  return PRIVATE_HOSTNAME_PATTERNS.some((pattern) => pattern.test(hostname));
+}
+
 export async function executeHttpTool(
   config: HttpToolConfig,
   args: Record<string, unknown>,
+  idempotencyKey?: string,
 ): Promise<string> {
   try {
     const url = new URL(substituteTemplates(config.url, args));
+
+    // SSRF protection: reject private/internal IP ranges
+    if (isPrivateHostname(url.hostname)) {
+      return `Error: HTTP tool cannot access private/internal addresses (${url.hostname})`;
+    }
 
     if (config.queryParams) {
       const params = substituteRecord(config.queryParams, args);
@@ -58,6 +81,10 @@ export async function executeHttpTool(
     const headers: Record<string, string> = config.headers
       ? substituteRecord(config.headers, args)
       : {};
+
+    if (idempotencyKey) {
+      headers['Idempotency-Key'] = idempotencyKey;
+    }
 
     const method = (config.method ?? 'GET').toUpperCase();
 
@@ -80,7 +107,7 @@ export async function executeHttpTool(
 
     // Truncate very large responses to keep LLM context manageable
     if (body.length > MAX_RESPONSE_LENGTH) {
-      return body.slice(0, MAX_RESPONSE_LENGTH) + '\n... (truncated)';
+      return `${body.slice(0, MAX_RESPONSE_LENGTH)}\n... (truncated)`;
     }
 
     return body;

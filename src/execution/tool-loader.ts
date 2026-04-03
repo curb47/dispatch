@@ -1,6 +1,9 @@
 /**
  * Loads tool definitions from the DB for a given agent and builds
  * an executable ToolRegistry. Supports both HTTP and builtin tool types.
+ *
+ * When a SandboxContext is provided, tools are wrapped with input
+ * validation, permission enforcement, and audit logging.
  */
 
 import { and, eq, getTableColumns } from "drizzle-orm";
@@ -10,10 +13,16 @@ import { ToolRegistry } from "../tools/registry";
 import type { Tool } from "../tools/types";
 import { buildBuiltinTool, type ClientContext } from "./builtin-tools";
 import { executeHttpTool, type HttpToolConfig } from "./http-tool-executor";
+import {
+	sandboxTool,
+	type SandboxContext,
+	type SandboxedTool,
+} from "./tool-sandbox";
 
 export async function loadToolsForAgent(
 	agentId: string,
 	clientContext?: ClientContext,
+	sandboxContext?: SandboxContext,
 ): Promise<ToolRegistry> {
 	const rows = await db
 		.select(getTableColumns(toolDefinitions))
@@ -31,7 +40,18 @@ export async function loadToolsForAgent(
 
 	const registry = new ToolRegistry();
 	for (const row of rows) {
-		registry.register(buildToolFromRow(row, clientContext));
+		const tool = buildToolFromRow(row, clientContext);
+		if (sandboxContext) {
+			const sandboxed: SandboxedTool = {
+				...tool,
+				toolType: row.type,
+				requiredPermissions: row.requiredPermissions,
+				inputSchema: row.inputSchema as Record<string, unknown>,
+			};
+			registry.register(sandboxTool(sandboxed, sandboxContext));
+		} else {
+			registry.register(tool);
+		}
 	}
 	return registry;
 }

@@ -28,3 +28,24 @@ export class ExecutionTimeoutError extends Error {
     this.name = 'ExecutionTimeoutError';
   }
 }
+
+export class ToolValidationError extends Error {
+  constructor(
+    public toolName: string,
+    public details: string[],
+  ) {
+    super(`Tool "${toolName}" input validation failed: ${details.join('; ')}`);
+    this.name = 'ToolValidationError';
+  }
+}
+
+export class ToolPermissionDeniedError extends Error {
+  constructor(
+    public toolName: string,
+    public required: string[],
+    public granted: string[],
+  ) {
+    super(`Tool "${toolName}" requires permissions [${required.join(', ')}] but agent only has [${granted.join(', ')}]`);
+    this.name = 'ToolPermissionDeniedError';
+  }
+}

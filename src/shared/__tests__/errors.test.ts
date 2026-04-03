@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test';
-import { NotFoundError, ValidationError, PermissionDeniedError } from '../errors';
+import {
+  NotFoundError,
+  ValidationError,
+  PermissionDeniedError,
+  ToolValidationError,
+  ToolPermissionDeniedError,
+} from '../errors';
 
 describe('NotFoundError', () => {
   it('is an instance of Error', () => {
@@ -56,5 +62,57 @@ describe('PermissionDeniedError', () => {
   it('has name set to PermissionDeniedError', () => {
     const err = new PermissionDeniedError();
     expect(err.name).toBe('PermissionDeniedError');
+  });
+});
+
+describe('ToolValidationError', () => {
+  it('is an instance of Error', () => {
+    const err = new ToolValidationError('my_tool', ['missing field "x"']);
+    expect(err).toBeInstanceOf(Error);
+  });
+
+  it('includes tool name and details in message', () => {
+    const err = new ToolValidationError('my_tool', ['missing "x"', 'wrong type "y"']);
+    expect(err.message).toContain('my_tool');
+    expect(err.message).toContain('missing "x"');
+    expect(err.message).toContain('wrong type "y"');
+  });
+
+  it('exposes toolName and details properties', () => {
+    const details = ['error one', 'error two'];
+    const err = new ToolValidationError('calc', details);
+    expect(err.toolName).toBe('calc');
+    expect(err.details).toEqual(details);
+  });
+
+  it('has name set to ToolValidationError', () => {
+    const err = new ToolValidationError('t', []);
+    expect(err.name).toBe('ToolValidationError');
+  });
+});
+
+describe('ToolPermissionDeniedError', () => {
+  it('is an instance of Error', () => {
+    const err = new ToolPermissionDeniedError('my_tool', ['execute'], ['read']);
+    expect(err).toBeInstanceOf(Error);
+  });
+
+  it('includes tool name and permissions in message', () => {
+    const err = new ToolPermissionDeniedError('http_fetch', ['execute', 'write'], ['read']);
+    expect(err.message).toContain('http_fetch');
+    expect(err.message).toContain('execute');
+    expect(err.message).toContain('write');
+    expect(err.message).toContain('read');
+  });
+
+  it('exposes required and granted properties', () => {
+    const err = new ToolPermissionDeniedError('t', ['execute'], ['read', 'write']);
+    expect(err.required).toEqual(['execute']);
+    expect(err.granted).toEqual(['read', 'write']);
+  });
+
+  it('has name set to ToolPermissionDeniedError', () => {
+    const err = new ToolPermissionDeniedError('t', [], []);
+    expect(err.name).toBe('ToolPermissionDeniedError');
   });
 });
