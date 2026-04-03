@@ -17,6 +17,7 @@ import SkillListPage from './components/skills/skill-list-page';
 import SkillFormPage from './components/skills/skill-form-page';
 import WorkflowListPage from './components/workflows/workflow-list-page';
 import WorkflowFormPage from './components/workflows/workflow-form-page';
+import MetricsPage from './components/metrics/metrics-page';
 
 export default function App() {
   const { path, navigate } = useHashRoute();
@@ -61,6 +62,8 @@ export default function App() {
     if (matchRoute(path, '/admin/workflows/new').match) return <WorkflowFormPage navigate={navigate} />;
     if (workflowEdit.match) return <WorkflowFormPage id={workflowEdit.params.id} navigate={navigate} />;
     if (path.startsWith('/admin/workflows')) return <WorkflowListPage navigate={navigate} />;
+
+    if (path.startsWith('/admin/metrics')) return <MetricsPage />;
 
     return <AgentListPage navigate={navigate} />;
   }

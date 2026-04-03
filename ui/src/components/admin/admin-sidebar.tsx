@@ -3,6 +3,7 @@ const NAV_ITEMS = [
   { path: '/admin/tools', label: 'Tools', icon: '⚙' },
   { path: '/admin/skills', label: 'Skills', icon: '✦' },
   { path: '/admin/workflows', label: 'Workflows', icon: '◇' },
+  { path: '/admin/metrics', label: 'Metrics', icon: '▤' },
 ];
 
 type AdminSidebarProps = {
