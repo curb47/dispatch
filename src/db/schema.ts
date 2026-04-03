@@ -214,3 +214,44 @@ export const workflowExecutions = pgTable('workflow_executions', {
 }, (table) => [
   index('idx_workflow_executions_tenant').on(table.tenantId, table.status),
 ]);
+
+// --- Execution Metrics ---
+// Pre-aggregated per-execution metrics for dashboards and cost analysis.
+// Written once when an execution completes.
+
+export const executionMetrics = pgTable('execution_metrics', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  tenantId: uuid('tenant_id').notNull(),
+
+  // What ran
+  executionType: text('execution_type').notNull(),           // 'agent' | 'workflow'
+  executionId: uuid('execution_id').notNull(),
+  definitionId: uuid('definition_id').notNull(),
+  definitionName: text('definition_name').notNull(),
+
+  // Cost — token counts as the cost proxy
+  totalInputTokens: integer('total_input_tokens').notNull().default(0),
+  totalOutputTokens: integer('total_output_tokens').notNull().default(0),
+  totalTokens: integer('total_tokens').notNull().default(0),
+
+  // Reliability
+  status: text('status').notNull(),
+  stopReason: text('stop_reason'),
+  errorCategory: text('error_category'),
+  errorMessage: text('error_message'),
+
+  // Performance
+  durationMs: integer('duration_ms').notNull(),
+  iterationCount: integer('iteration_count').notNull(),
+  toolCallCount: integer('tool_call_count').notNull(),
+
+  // Metadata
+  providerId: text('provider_id').notNull(),
+  model: text('model').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('idx_metrics_tenant').on(table.tenantId),
+  index('idx_metrics_definition').on(table.executionType, table.definitionId),
+  index('idx_metrics_created').on(table.createdAt),
+  index('idx_metrics_status').on(table.tenantId, table.status),
+]);
