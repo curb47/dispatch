@@ -93,6 +93,7 @@ export type ChatMessage = {
   toolCalls: ToolCallInfo[];
   contentBlocks: ContentBlock[];
   isStreaming: boolean;
+  timestamp: Date;
   routingInfo?: RoutingInfo;
   workflow?: WorkflowInfo;
 };
