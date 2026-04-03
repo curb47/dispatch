@@ -73,26 +73,45 @@ export default function ResourceList<T extends { id: string }>({
         <div className="text-text-muted text-sm py-8 text-center">No {resourceLabel.toLowerCase()} found.</div>
       )}
       {!loading && !error && items.length > 0 && (
-        <div className="flex flex-col gap-3 sm:gap-0">
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-col sm:flex-row sm:items-center sm:justify-between py-4 sm:py-3 px-4 sm:px-4 border border-border sm:border-b sm:border-x-0 sm:border-t-0 bg-bg-card sm:bg-transparent hover:bg-bg-hover cursor-pointer rounded-sm sm:rounded-none"
-              onClick={() => onEdit(item.id)}
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center sm:gap-6 flex-1 min-w-0 mb-3 sm:mb-0">
-                {columns.map((col, idx) => (
-                  <div key={col.key} className={`${idx > 0 ? 'hidden sm:block' : ''} shrink-0`}>
-                    {idx > 0 && <span className="text-[8px] text-text-muted uppercase tracking-wider">{col.label}</span>}
-                    {col.render(item)}
-                  </div>
-                ))}
+        <div className="flex flex-col">
+          {/* Desktop column headers */}
+          <div className="hidden sm:flex sm:items-center py-2 px-4 border-b border-border">
+            {columns.map((col, idx) => (
+              <div key={col.key} className={`${idx === 0 ? 'flex-1' : 'w-40 shrink-0'} text-[8px] text-text-muted uppercase tracking-wider font-pixel`}>
+                {col.label}
               </div>
-              <span className="font-pixel text-[8px] text-text-muted uppercase tracking-wider hover:text-accent self-start sm:self-auto">
-                Edit
-              </span>
+            ))}
+            <div className="text-[8px] text-text-muted uppercase tracking-wider font-pixel shrink-0 w-16 text-right">
+              Action
             </div>
-          ))}
+          </div>
+
+          {/* Rows */}
+          <div className="flex flex-col gap-3 sm:gap-0">
+            {items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="flex flex-col sm:flex-row sm:items-center py-4 sm:py-3 px-4 sm:px-4 border border-border sm:border-b sm:border-x-0 sm:border-t-0 bg-bg-card sm:bg-transparent hover:bg-bg-hover cursor-pointer rounded-sm sm:rounded-none gap-3 sm:gap-0 text-left w-full"
+                onClick={() => onEdit(item.id)}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center w-full">
+                  {columns.map((col, idx) => (
+                    <div key={col.key} className={`${idx === 0 ? 'flex-1 flex flex-col' : 'hidden sm:flex sm:flex-col w-40 shrink-0'}`}>
+                      {/* Mobile labels only */}
+                      {idx > 0 && <span className="text-[8px] text-text-muted uppercase tracking-wider mb-0.5 sm:hidden">{col.label}</span>}
+                      <div className="overflow-hidden">
+                        {col.render(item)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <span className="font-pixel text-[8px] text-text-muted uppercase tracking-wider hover:text-accent self-start sm:self-center ml-auto sm:ml-0 shrink-0 w-16 sm:text-right">
+                  Edit
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

@@ -13,9 +13,9 @@ const COLUMNS = [
     key: 'name',
     label: 'Name',
     render: (agent: AdminAgent) => (
-      <div className="min-w-[200px]">
-        <div className="text-sm font-medium text-text-primary">{agent.name}</div>
-        <div className="text-xs text-text-muted mt-0.5 truncate max-w-[300px]">{agent.description}</div>
+      <div className="min-w-0">
+        <div className="text-sm font-medium text-text-primary truncate">{agent.name}</div>
+        <div className="text-xs text-text-muted mt-0.5 wrap-break-word whitespace-normal">{agent.description}</div>
       </div>
     ),
   },
@@ -28,7 +28,7 @@ const COLUMNS = [
     key: 'model',
     label: 'Model',
     render: (agent: AdminAgent) => (
-      <span className="text-xs text-text-muted">{agent.providerId} / {agent.model}</span>
+      <span className="text-xs text-text-muted truncate">{agent.providerId} / {agent.model}</span>
     ),
   },
 ];
