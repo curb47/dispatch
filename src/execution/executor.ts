@@ -10,14 +10,11 @@ import { runAgent } from "../agent";
 import { db } from "../db/client";
 import { agentDefinitions, agentExecutions } from "../db/schema";
 import type { Message } from "../providers/types";
-import {
-	ExecutionTimeoutError,
-	NotFoundError,
-	TokenBudgetExhaustedError,
-} from "../shared/errors";
+import { NotFoundError } from "../shared/errors";
 import type { AgentEvent } from "./agent-events";
 import type { ClientContext } from "./builtin-tools";
 import { createProviderForAgent } from "./provider-factory";
+import { classifyError, stopReasonToStatus, type StopReason } from "./stop-reasons";
 import { runAgentStream } from "./stream-agent";
 import { withTimeout } from "./timeout";
 import { loadToolsForAgent } from "./tool-loader";
@@ -180,6 +177,7 @@ export async function* executeAgentStream(
 		let lastInputTokens = 0;
 		let lastOutputTokens = 0;
 		let currentIteration = 0;
+		let stopReason: StopReason = "end_turn";
 
 		const rawStream = runAgentStream(input, provider, registry, history, {
 			systemPrompt: agent.systemPrompt,
@@ -189,6 +187,13 @@ export async function* executeAgentStream(
 		const stream = withTimeout(rawStream, agent.timeoutMs);
 
 		for await (const event of stream) {
+			// Capture stop reason from the loop_complete event (don't forward it)
+			if (event.type === "loop_complete") {
+				stopReason = event.stopReason;
+				finalOutput = event.output || finalOutput;
+				continue;
+			}
+
 			yield event;
 
 			if (event.type === "text_delta") {
@@ -212,30 +217,37 @@ export async function* executeAgentStream(
 			}
 		}
 
+		const status = stopReasonToStatus(stopReason);
+
 		await db
 			.update(agentExecutions)
 			.set({
-				status: "completed",
+				status,
 				output: { text: finalOutput },
 				currentIteration,
 				totalInputTokens: lastInputTokens,
 				totalOutputTokens: lastOutputTokens,
+				metadata: { stopReason },
 				completedAt: new Date(),
 			})
 			.where(eq(agentExecutions.id, execution.id));
 
-		yield { type: "done", executionId: execution.id, output: finalOutput };
+		yield { type: "done", executionId: execution.id, output: finalOutput, stopReason };
 	} catch (err) {
-		const isTimeout = err instanceof ExecutionTimeoutError;
-		const isBudget = err instanceof TokenBudgetExhaustedError;
-		const status = isTimeout ? "timed_out" : isBudget ? "budget_exhausted" : "failed";
+		const stopReason = classifyError(err);
+		const status = stopReasonToStatus(stopReason);
 		const errorMessage = err instanceof Error ? err.message : String(err);
 
 		await db
 			.update(agentExecutions)
-			.set({ status, error: errorMessage, completedAt: new Date() })
+			.set({
+				status,
+				error: errorMessage,
+				metadata: { stopReason },
+				completedAt: new Date(),
+			})
 			.where(eq(agentExecutions.id, execution.id));
 
-		yield { type: "error", error: errorMessage };
+		yield { type: "error", error: errorMessage, stopReason };
 	}
 }
