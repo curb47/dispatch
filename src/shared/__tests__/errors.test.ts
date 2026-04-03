@@ -5,6 +5,7 @@ import {
   PermissionDeniedError,
   ToolValidationError,
   ToolPermissionDeniedError,
+  TokenBudgetExhaustedError,
 } from '../errors';
 
 describe('NotFoundError', () => {
@@ -114,5 +115,29 @@ describe('ToolPermissionDeniedError', () => {
   it('has name set to ToolPermissionDeniedError', () => {
     const err = new ToolPermissionDeniedError('t', [], []);
     expect(err.name).toBe('ToolPermissionDeniedError');
+  });
+});
+
+describe('TokenBudgetExhaustedError', () => {
+  it('is an instance of Error', () => {
+    const err = new TokenBudgetExhaustedError(10000, 12000);
+    expect(err).toBeInstanceOf(Error);
+  });
+
+  it('includes budget and usage in message', () => {
+    const err = new TokenBudgetExhaustedError(10000, 12000);
+    expect(err.message).toContain('12000');
+    expect(err.message).toContain('10000');
+  });
+
+  it('exposes budgetTokens and usedTokens properties', () => {
+    const err = new TokenBudgetExhaustedError(5000, 6000);
+    expect(err.budgetTokens).toBe(5000);
+    expect(err.usedTokens).toBe(6000);
+  });
+
+  it('has name set to TokenBudgetExhaustedError', () => {
+    const err = new TokenBudgetExhaustedError(0, 0);
+    expect(err.name).toBe('TokenBudgetExhaustedError');
   });
 });

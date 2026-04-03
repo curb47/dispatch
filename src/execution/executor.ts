@@ -10,7 +10,11 @@ import { runAgent } from "../agent";
 import { db } from "../db/client";
 import { agentDefinitions, agentExecutions } from "../db/schema";
 import type { Message } from "../providers/types";
-import { ExecutionTimeoutError, NotFoundError } from "../shared/errors";
+import {
+	ExecutionTimeoutError,
+	NotFoundError,
+	TokenBudgetExhaustedError,
+} from "../shared/errors";
 import type { AgentEvent } from "./agent-events";
 import type { ClientContext } from "./builtin-tools";
 import { createProviderForAgent } from "./provider-factory";
@@ -173,10 +177,13 @@ export async function* executeAgentStream(
 
 	try {
 		let finalOutput = "";
+		let lastInputTokens = 0;
+		let lastOutputTokens = 0;
 
 		const rawStream = runAgentStream(input, provider, registry, history, {
 			systemPrompt: agent.systemPrompt,
 			maxIterations: agent.maxIterations,
+			maxTokenBudget: agent.maxTokenBudget,
 		});
 		const stream = withTimeout(rawStream, agent.timeoutMs);
 
@@ -186,6 +193,11 @@ export async function* executeAgentStream(
 			if (event.type === "text_delta") {
 				finalOutput += event.text;
 			}
+
+			if (event.type === "budget_update") {
+				lastInputTokens = event.inputTokens;
+				lastOutputTokens = event.outputTokens;
+			}
 		}
 
 		await db
@@ -193,13 +205,17 @@ export async function* executeAgentStream(
 			.set({
 				status: "completed",
 				output: { text: finalOutput },
+				totalInputTokens: lastInputTokens,
+				totalOutputTokens: lastOutputTokens,
 				completedAt: new Date(),
 			})
 			.where(eq(agentExecutions.id, execution.id));
 
 		yield { type: "done", executionId: execution.id, output: finalOutput };
 	} catch (err) {
-		const status = err instanceof ExecutionTimeoutError ? "timed_out" : "failed";
+		const isTimeout = err instanceof ExecutionTimeoutError;
+		const isBudget = err instanceof TokenBudgetExhaustedError;
+		const status = isTimeout ? "timed_out" : isBudget ? "budget_exhausted" : "failed";
 		const errorMessage = err instanceof Error ? err.message : String(err);
 
 		await db

@@ -27,10 +27,16 @@ export interface ChatResponse {
 	toolCalls: ToolCall[];
 }
 
+export interface TokenUsage {
+	inputTokens: number;
+	outputTokens: number;
+}
+
 export interface StreamEvent {
 	type: string;
 	content?: string;
 	toolCall?: ToolCall;
+	usage?: TokenUsage;
 	metadata?: Record<string, unknown>;
 }
 

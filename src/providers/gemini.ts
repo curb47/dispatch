@@ -51,6 +51,7 @@ export class GeminiProvider implements Provider {
 		});
 
 		const seenToolCallIds = new Map<string, ToolCall>();
+		let usageData: { inputTokens: number; outputTokens: number } | undefined;
 
 		for await (const chunk of responseStream) {
 			const text = chunk.text;
@@ -62,13 +63,20 @@ export class GeminiProvider implements Provider {
 			for (const tc of extractToolCallsFromParts(parts as RawPart[])) {
 				seenToolCallIds.set(tc.id, tc);
 			}
+
+			if (chunk.usageMetadata) {
+				usageData = {
+					inputTokens: chunk.usageMetadata.promptTokenCount ?? 0,
+					outputTokens: chunk.usageMetadata.candidatesTokenCount ?? 0,
+				};
+			}
 		}
 
 		for (const toolCall of seenToolCallIds.values()) {
 			yield { type: "tool_call", toolCall };
 		}
 
-		yield { type: "done" };
+		yield { type: "done", usage: usageData };
 	}
 }
 

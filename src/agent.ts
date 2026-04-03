@@ -6,6 +6,7 @@ const MAX_ITERATIONS = 10;
 export interface AgentOptions {
   systemPrompt?: string;
   maxIterations?: number;
+  maxTokenBudget?: number;
 }
 
 export async function runAgent(
