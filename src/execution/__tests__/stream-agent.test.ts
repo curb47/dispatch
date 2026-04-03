@@ -93,6 +93,58 @@ describe("runAgentStream", () => {
 		);
 	});
 
+	it("yields loop_complete with end_turn when model finishes naturally", async () => {
+		const provider = createTextProvider("Done");
+		const registry = createRegistry();
+
+		const events = await collectEvents(
+			runAgentStream("Hi", provider, registry),
+		);
+
+		const complete = events.find((e) => e.type === "loop_complete");
+		expect(complete).toBeDefined();
+		if (complete?.type === "loop_complete") {
+			expect(complete.stopReason).toBe("end_turn");
+			expect(complete.output).toBe("Done");
+		}
+	});
+
+	it("yields loop_complete with max_iterations when iteration limit hit", async () => {
+		let turns = 0;
+		const provider: Provider = {
+			async chat(): Promise<ChatResponse> {
+				return { text: "", toolCalls: [] };
+			},
+			async *stream(): AsyncIterable<StreamEvent> {
+				turns++;
+				yield {
+					type: "tool_call",
+					toolCall: { id: `tc-${turns}`, name: "echo", arguments: {} },
+				};
+				yield { type: "done" };
+			},
+		};
+
+		const registry = createRegistry([
+			{
+				name: "echo",
+				description: "Echoes",
+				parameters: {},
+				execute: async () => "ok",
+			},
+		]);
+
+		const events = await collectEvents(
+			runAgentStream("Go", provider, registry, [], { maxIterations: 2 }),
+		);
+
+		const complete = events.find((e) => e.type === "loop_complete");
+		expect(complete).toBeDefined();
+		if (complete?.type === "loop_complete") {
+			expect(complete.stopReason).toBe("max_iterations");
+		}
+	});
+
 	it("yields budget_update events when provider reports usage", async () => {
 		const provider = createTextProvider("Hello", {
 			inputTokens: 100,

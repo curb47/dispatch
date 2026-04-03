@@ -7,12 +7,16 @@
  * Integrates token budget tracking with graceful "wrap up" degradation:
  * when the budget threshold is reached, the model gets one final turn
  * with instructions to conclude without tool calls.
+ *
+ * Returns a structured result with the stop reason indicating why
+ * the loop terminated.
  */
 
 import type { Provider, Message, ToolResult, ToolCall, CompletionParams } from '../providers/types';
 import type { ToolRegistry } from '../tools/registry';
 import type { AgentOptions } from '../agent';
 import type { AgentEvent } from './agent-events';
+import type { StopReason } from './stop-reasons';
 import { TokenBudget } from './token-budget';
 
 const DEFAULT_MAX_ITERATIONS = 10;
@@ -85,8 +89,9 @@ export async function* runAgentStream(
     if (toolCalls.length === 0) {
       const finalText = accumulatedText || '(no response)';
       messages.push({ role: 'assistant', content: finalText });
-      // done event is yielded by the executor wrapper (it has the executionId)
-      return finalText;
+      const stopReason: StopReason = isWrappingUp ? 'budget_wrap_up' : 'end_turn';
+      yield { type: 'loop_complete', output: finalText, stopReason };
+      return;
     }
 
     // Add assistant message with tool calls
@@ -119,5 +124,5 @@ export async function* runAgentStream(
   }
 
   // Hit max iterations
-  return 'Reached maximum tool iterations.';
+  yield { type: 'loop_complete', output: 'Reached maximum tool iterations.', stopReason: 'max_iterations' };
 }
