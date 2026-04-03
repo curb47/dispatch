@@ -48,15 +48,15 @@ export default function AgentFormPage({ id, navigate }: AgentFormPageProps) {
   return (
     <div>
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <button type="button" onClick={() => navigate('/admin/agents')} className="text-sm text-text-muted hover:text-accent">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
+        <button type="button" onClick={() => navigate('/admin/agents')} className="text-xs sm:text-sm text-text-muted hover:text-accent self-start">
           &larr; Back to Agents
         </button>
-        <div className="flex gap-2">
-          <button type="button" onClick={handleSave} disabled={form.submitting} className="px-4 py-2 text-sm bg-accent text-bg-primary font-semibold hover:brightness-110 disabled:opacity-50">
+        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <button type="button" onClick={handleSave} disabled={form.submitting} className="px-3 sm:px-4 py-2 text-xs sm:text-sm bg-accent text-bg-primary font-semibold hover:brightness-110 disabled:opacity-50 order-2 sm:order-1">
             {form.submitting ? 'Saving...' : 'Save'}
           </button>
-          <button type="button" onClick={() => navigate('/admin/agents')} className="px-4 py-2 text-sm text-text-muted border border-border hover:border-text-muted">
+          <button type="button" onClick={() => navigate('/admin/agents')} className="px-3 sm:px-4 py-2 text-xs sm:text-sm text-text-muted border border-border hover:border-text-muted order-3 sm:order-2">
             Cancel
           </button>
         </div>

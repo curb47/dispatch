@@ -42,7 +42,7 @@ export function InputField({ label, value, onChange, type = 'text', placeholder,
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full bg-bg-input border border-border px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-accent outline-none"
+        className="w-full bg-bg-input border border-border px-3 py-3 sm:py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-accent outline-none min-h-11 sm:min-h-auto"
       />
     </FormField>
   );
