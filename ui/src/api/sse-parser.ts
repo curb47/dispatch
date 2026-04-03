@@ -35,7 +35,6 @@ export async function parseSSEStream(
     if (done) break;
 
     const chunk = decoder.decode(value, { stream: true });
-    console.debug('[SSE] chunk received, length:', chunk.length);
     buffer += chunk;
     const events = buffer.split('\n\n');
     buffer = events.pop() ?? '';
@@ -43,7 +42,6 @@ export async function parseSSEStream(
     for (const rawEvent of events) {
       const parsed = parseRawEvent(rawEvent.trim());
       if (parsed) {
-        console.debug('[SSE] event:', parsed.type);
         onEvent(parsed);
       }
     }

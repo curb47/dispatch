@@ -21,7 +21,7 @@ export function useResourceList<T>(
   const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<ResourceStatus | 'all'>(defaultStatus);
   const [searchQuery, setSearchQuery] = useState('');
-  const debounceRef = useRef<ReturnType<typeof setTimeout>>();
+  const debounceRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const fetchItems = useCallback(async () => {
     setLoading(true);

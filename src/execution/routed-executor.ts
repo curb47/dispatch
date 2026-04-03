@@ -66,6 +66,7 @@ export async function* executeRoutedStream(
 		yield {
 			type: "error",
 			error: "No active agents or workflows available for this tenant",
+			stopReason: "provider_error",
 		};
 		return;
 	}
@@ -146,7 +147,7 @@ export async function* executeRoutedStream(
 	// no_match — fall back to first available agent rather than erroring
 	const fallback = agents[0];
 	if (!fallback) {
-		yield { type: "error", error: decision.reasoning };
+		yield { type: "error", error: decision.reasoning, stopReason: "provider_error" };
 		return;
 	}
 

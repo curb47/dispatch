@@ -97,7 +97,7 @@ function parseFrontmatter(raw: string): {
 async function loadScripts(skillDir: string): Promise<Tool[]> {
 	const scriptsDir = join(skillDir, "scripts");
 
-	let entries: Awaited<ReturnType<typeof readdir>>;
+	let entries: import("node:fs").Dirent[];
 	try {
 		entries = await readdir(scriptsDir, { withFileTypes: true });
 	} catch {
@@ -106,8 +106,9 @@ async function loadScripts(skillDir: string): Promise<Tool[]> {
 
 	const tools: Tool[] = [];
 	for (const entry of entries) {
-		if (!entry.isFile() || !entry.name.endsWith(".ts")) continue;
-		const scriptPath = join(scriptsDir, entry.name);
+		const name = String(entry.name);
+		if (!entry.isFile() || !name.endsWith(".ts")) continue;
+		const scriptPath = join(scriptsDir, name);
 		const mod = await import(scriptPath);
 		const tool = mod.default as Tool;
 		if (tool?.name && typeof tool.execute === "function") {
