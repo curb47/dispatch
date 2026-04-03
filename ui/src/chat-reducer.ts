@@ -30,6 +30,7 @@ export function chatReducer(state: ChatMessage[], action: ChatAction): ChatMessa
           toolCalls: [],
           contentBlocks: [],
           isStreaming: false,
+          timestamp: new Date(),
         },
       ];
 
@@ -43,6 +44,7 @@ export function chatReducer(state: ChatMessage[], action: ChatAction): ChatMessa
           toolCalls: [],
           contentBlocks: [],
           isStreaming: true,
+          timestamp: new Date(),
         },
       ];
 
