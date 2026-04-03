@@ -173,6 +173,28 @@ export const agentExecutions = pgTable('agent_executions', {
   index('idx_executions_agent').on(table.agentDefinitionId),
 ]);
 
+// --- Tool Execution Logs ---
+// Audit trail for every tool invocation during agent execution.
+// Records arguments, results, timing, and permission decisions.
+
+export const toolExecutionLogs = pgTable('tool_execution_logs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  executionId: uuid('execution_id').notNull().references(() => agentExecutions.id),
+  tenantId: uuid('tenant_id').notNull(),
+  toolName: text('tool_name').notNull(),
+  toolType: text('tool_type').notNull(),              // 'http' | 'builtin'
+  arguments: jsonb('arguments').notNull().default({}),
+  result: text('result'),                              // truncated output
+  status: text('status').notNull(),                    // 'success' | 'validation_failed' | 'permission_denied' | 'error'
+  permissionDecision: text('permission_decision'),     // 'allowed' | 'denied' with reason
+  durationMs: integer('duration_ms'),
+  iteration: integer('iteration').notNull().default(0),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index('idx_tool_logs_execution').on(table.executionId),
+  index('idx_tool_logs_tenant').on(table.tenantId, table.toolName),
+]);
+
 // --- Workflow Executions ---
 
 export const workflowExecutions = pgTable('workflow_executions', {
