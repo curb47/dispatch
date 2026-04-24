@@ -1,0 +1,73 @@
+[project]
+name = "dispatch"
+version = "0.1.0"
+description = "Multi-provider AI agent execution platform (Python port)"
+readme = "README.md"
+authors = [
+    { name = "Collin Brown", email = "382260+curb47@users.noreply.github.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "anthropic>=0.40",
+    "openai>=1.50",
+    "google-genai>=0.3",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "sse-starlette>=2.1",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "sqlalchemy[asyncio]>=2.0",
+    "asyncpg>=0.30",
+    "alembic>=1.14",
+    "pgvector>=0.3",
+    "httpx>=0.28",
+    "structlog>=24.4",
+]
+
+[dependency-groups]
+dev = [
+    { include-group = "lint" },
+    { include-group = "test" },
+]
+lint = ["ruff>=0.8", "ty>=0.0.1a1"]
+test = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.9.18,<0.10.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "D",       # pydocstyle — we're not enforcing docstrings on every function
+    "COM812",  # conflicts with formatter
+    "ISC001",  # conflicts with formatter
+    "ANN401",  # allow typing.Any at boundaries where truly needed
+    "TD",      # todo formatting nitpicks
+    "FIX",     # todo formatting nitpicks
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "ANN"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+addopts = [
+    "--cov=dispatch",
+    "--cov-report=term-missing",
+]
+
+[tool.ty.environment]
+python-version = "3.13"
+
+[tool.ty.terminal]
+error-on-warning = true
